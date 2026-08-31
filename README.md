@@ -2,7 +2,7 @@
 
 # 中国专利.skill
 
-> 从项目文档到**可交付的技术交底书**：专利点挖掘、**查新优先国知局公布公告站**、脱敏成文与自检闭环。
+> 从项目证据到**可交付的技术交底书或正式申请文件包**：专利点收束、查新、实施例结果、附图与 Word 自检闭环。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
@@ -26,14 +26,24 @@
 
 ## 功能特性
 
+### v1.12.0
+
+- 新增四件正式申请包工作流：权利要求书、说明书、说明书附图、说明书摘要。
+- 新增案件证据台账、符号首现表、数字/附图溯源和代表案例防挑选规则。
+- 权利要求围绕区别特征与实施证据收束，不机械生成装置/介质权项。
+- 新增 `audit_formal_package.py`，检查四件结构、图号闭环、摘要字数、权项数量、OMML 和原始 LaTeX。
+- 改进公式围栏识别，避免把带语言标记的普通代码块误转为公式。
+
 | 能力 | 说明 |
 |------|------|
 | 项目扫描 | 按优先级读文档 / 代码；`.docx` / `.pptx` 先转 Markdown 再扫（见 `prompts/project_scan.md`） |
 | 专利点 | 候选点讨论与融合（`patent_points_analyzer.md`） |
-| 查新 | **优先** [国家知识产权局 · 中国专利公布公告](http://epub.cnipa.gov.cn/)：使用 `tools/cnipa_epub_search.py`精准爬取；异常或无果时降级 **WebSearch**（如 Google 学术 / Patents）。著录与外链写入第一章（`prior_art_search.md`） |
+| 查新 | **优先** [国家知识产权局 · 中国专利公布公告](http://epub.cnipa.gov.cn/)；完整 URL、检索式和覆盖边界保留在内部台账，正式说明书只转写必要文献标识和客观技术内容 |
+| 证据台账 | 用“来源、实现、产物、验证、边界、未完成”区分证据强度，并维护权项支持、符号、数字和附图登记表 |
 | 交底书成稿 | 脱敏模版 + **mermaid** 系统框图与流程图；`mermaid_render.py` → PNG，默认再出 **.docx** |
-| 交付命名 | 凡落盘交付：**`{案件名}_{YYYYMMDDHHmmss}.md`** 与同名 **.docx**（`disclosure_builder.md` §7.3） |
-| 自检 | 逻辑闭环、公式与参数一致（`disclosure_self_check.md`，不写入正文） |
+| 正式申请包 | 在时间戳目录内生成固定四件 DOCX；全部图集中放入说明书附图，说明书正文只保留图号引用 |
+| 交付命名 | 技术交底书使用案件名+时间戳；正式申请包使用时间戳目录+四个固定文件名 |
+| 自检 | 检查 T-P-E、权项支持、真实实施结果、摘要、图号闭环、公式、参数和 OMML |
 | 迭代 | **合并** / **纠正** 另存新文件；**`交底书修订对话记录.md`** 逐条追加（`iteration_context.md`、`iteration_dialog_log.py`） |
 
 **Office 抽取**：`.docx` / `.pptx` 先用本仓库 `docx_to_md.py` / `pptx_to_md.py` 转为 Markdown 再扫描（见 `SKILL.md`）。
@@ -61,6 +71,10 @@ git clone <本仓库 URL> .claude/skills/patent-disclosure-skill
 
 将本仓库完整内容放到 Cursor 约定的 skills 路径（见 [INSTALL.md](INSTALL.md) 表格），重启后在 **Settings → Rules** 中确认技能已被发现。
 
+### Codex
+
+将本仓库放到 `~/.agents/skills/patent-disclosure-skill`；`agents/openai.yaml` 提供 Codex 技能界面元数据。
+
 ### 依赖
 
 ```bash
@@ -83,6 +97,7 @@ python -m playwright install chromium
 在 Agent 中用自然语言描述需求即可，例如：
 
 - 专利挖掘、专利点、**技术交底书**、查新、现有技术对比  
+- 权利要求书、说明书、说明书附图、说明书摘要、正式申请文件包
 - 斜杠指令（视宿主配置）：如 `/patent-disclosure-skill`、`/交底书`
 
 建议同时说明 **项目路径** 或 **技术主题**（与 `SKILL.md` 中 `argument-hint` 一致）。  
@@ -98,6 +113,7 @@ python -m playwright install chromium
 ```
 patent-disclosure-skill/
 ├── SKILL.md                    # 入口：触发条件、工具表、步骤与 prompts 引用
+├── agents/openai.yaml          # Codex 技能界面元数据
 ├── prompts/                    # 分步模板（Agent Read 后遵循）
 │   ├── intake.md
 │   ├── project_scan.md
@@ -106,11 +122,13 @@ patent-disclosure-skill/
 │   ├── disclosure_preview.md
 │   ├── disclosure_builder.md
 │   ├── disclosure_self_check.md
+│   ├── formal_application_package.md
 │   ├── iteration_context.md
 │   ├── merger.md
 │   ├── correction_handler.md
 │   └── template_reference.md
-├── tools/                      # mermaid_render、md_to_docx、docx_to_md、pptx_to_md；国知局 cnipa_epub_*（查新）；iteration_dialog_log 等
+├── references/                 # 证据台账、质量门禁、公式与 Word 验收
+├── tools/                      # Office 转换、查新、公式修复、正式申请包审计
 ├── docs/                       # PRD、仓库结构说明、运行效果截图（效果例-*.jpg）
 ├── examples/                   # 原材料示例（如 example_batch_job_scheduler/knowledge/）
 ├── outputs/                    # 用户产出，整目录 .gitignore

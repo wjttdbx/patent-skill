@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * postinstall 脚本 — 将 skill 文件复制到 Claude Code / Cursor 的 skills 目录。
+ * postinstall 脚本 — 将 skill 文件复制到 Claude Code / Cursor / Codex 的 skills 目录。
  *
  * 全局安装: npm install -g @wjttdbx/patent-skill
  * 项目安装: npm install --save-dev @wjttdbx/patent-skill
@@ -41,6 +41,9 @@ function getTargetDirs() {
   // Cursor — 全局
   dirs.push(path.join(home, '.cursor', 'skills', SKILL_NAME));
 
+  // Codex — 全局
+  dirs.push(path.join(home, '.agents', 'skills', SKILL_NAME));
+
   return dirs;
 }
 
@@ -67,7 +70,7 @@ function copyDir(src, dest) {
 // —— main ——
 const targets = getTargetDirs();
 
-console.log(`\n📦 安装 Claude Code Skill: ${SKILL_NAME}\n`);
+console.log(`\n📦 安装 Agent Skill: ${SKILL_NAME}\n`);
 
 for (const target of targets) {
   try {
@@ -78,4 +81,4 @@ for (const target of targets) {
   }
 }
 
-console.log(`\n✨ ${SKILL_NAME} 安装完成！在 Claude Code 中输入 /patent-disclosure-skill 即可使用。\n`);
+console.log(`\n✨ ${SKILL_NAME} 安装完成。\n`);

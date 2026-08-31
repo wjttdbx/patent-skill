@@ -54,6 +54,17 @@ git clone <本仓库 URL> "$env:USERPROFILE\.cursor\skills\patent-disclosure-ski
 
 为与 Claude Code 迁移一致，Cursor 也会扫描 **`~/.claude/skills/`**、项目内 **`.claude/skills/`** 等路径；详见 Cursor 官方文档与当前版本设置项。
 
+## Codex
+
+Codex 全局技能目录为：
+
+| 系统 | 推荐路径 |
+|------|----------|
+| Windows | `%USERPROFILE%\.agents\skills\patent-disclosure-skill\` |
+| macOS / Linux | `~/.agents/skills/patent-disclosure-skill/` |
+
+将完整仓库克隆或复制到该目录；`agents/openai.yaml` 提供 Codex 界面元数据。
+
 ## 可选依赖
 
 若仅使用交底书 Markdown 流程，不必安装 Python。
@@ -64,7 +75,7 @@ git clone <本仓库 URL> "$env:USERPROFILE\.cursor\skills\patent-disclosure-ski
 pip install -r requirements.txt
 ```
 
-交底书定稿须同时产出 **.md + .docx**，且将 **mermaid**（**3.2 系统框图**与 **3.4 流程图**）经 **`tools/mermaid_render.py`** 转为 PNG 嵌入。**mermaid** 须 **Node.js**：在 **`tools/`** 执行 **`npm install`**（含 **`puppeteer`**）；若 **`mmdc`** 报找不到 Chrome，再执行 **`npx puppeteer browsers install chrome-headless-shell`**。详见 **`tools/README.md`**。
+技术交底书默认保留 Markdown 源与 Word 定稿；正式申请包按四件 DOCX 交付。需将 **mermaid** 转为 PNG 时使用 **`tools/mermaid_render.py`**。mermaid 须 **Node.js**：在 **`tools/`** 执行 **`npm install`**（含 **`puppeteer`**）；若 **`mmdc`** 报找不到 Chrome，再执行 **`npx puppeteer browsers install chrome-headless-shell`**。详见 **`tools/README.md`**。
 
 ## 可选：国知局公布公告站抓取（Step 5 查新优先路径）
 

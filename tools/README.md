@@ -2,6 +2,19 @@
 
 本目录存放**可重复执行的辅助脚本**。技能主流程以 `SKILL.md` 与 `prompts/` 为准；本目录侧重格式转换等可执行工具。
 
+## audit_formal_package.py — 正式申请包轻量验收
+
+对四个标准 DOCX 做确定性结构检查：文件名、图片集中、图号闭环、权利要求数量提醒、摘要 300 字、常见原始 LaTeX 和摘要附图人工复核提示。
+
+```bash
+python tools/audit_formal_package.py "path/to/正式申请文件包_YYYYMMDDHHmmss"
+python tools/audit_formal_package.py "path/to/package" --json
+```
+
+脚本只做轻量验收，不能替代 Word 逐页渲染、图义核对、公式视觉检查和代理师的提交格式复核。
+
+---
+
 ## 国知局公布公告检索（epub.cnipa.gov.cn，Step 5 查新优先）
 
 | 脚本 | 作用 |
@@ -89,7 +102,7 @@ Windows 上若仅装 Node 未执行 `npm install`，脚本会通过 `npx -y @mer
 
 ### 与交底书约定
 
-- 技能要求定稿**同时**交付 **Markdown + Word**，且 **`-o` 主文件名须含 `_{YYYYMMDDHHmmss}`**（`prompts/disclosure_builder.md` §7.3 第 5 点，含首次定稿）；**3.2 系统框图**与 **3.4 流程图**均用 fenced mermaid，**不要** ASCII 文字流程图或框图。
+- 技术交底书默认保留 Markdown 可编辑源和 Word 定稿，`-o` 主文件名按 `prompts/disclosure_builder.md` §7.3 使用时间戳；正式申请包按 `prompts/formal_application_package.md` 在时间戳目录内使用四个固定 DOCX 文件名。**3.2 系统框图**与 **3.4 流程图**均用 fenced mermaid，**不要** ASCII 文字流程图或框图。
 - 交付代理人前：运行 `mermaid_render.py` 一步即可（默认再调 `md_to_docx.py`）；若 Word 失败，按 stderr 提示手动执行 `md_to_docx.py`。
 
 ---

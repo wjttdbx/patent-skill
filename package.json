@@ -1,7 +1,7 @@
 {
   "name": "@wjttdbx/patent-skill",
-  "version": "1.11.0",
-  "description": "通用中国专利挖掘发现与交底书生成全流程 Claude Code Skill — 项目扫描→专利点挖掘→查新→交底书生成→自检",
+  "version": "1.12.0",
+  "description": "证据驱动的中国专利挖掘、技术交底书与正式申请文件包工作流",
   "author": {
     "name": "Hyf13155761827"
   },
@@ -21,12 +21,14 @@
   ],
   "files": [
     "SKILL.md",
+    "agents/",
     "README.md",
     "LICENSE",
     "INSTALL.md",
     "requirements.txt",
     "install.js",
     "prompts/",
+    "references/",
     "tools/",
     "docs/",
     "examples/",

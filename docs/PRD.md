@@ -1,10 +1,10 @@
-# 专利挖掘与交底书技能 — 产品说明（PRD 摘要）
+# 专利交底与申请文件技能 — 产品说明（PRD 摘要）
 
 ## 1. 产品概述
 
 本仓库为符合 [AgentSkills](https://agentskills.io) 习惯的 **Skill**：通过 `SKILL.md` 编排流程，`prompts/` 存放可引用的指令模板，`tools/` 预留可执行脚本扩展。
 
-**目标**：完成专利点挖掘 → 查新 → 技术交底书（脱敏模版）→ 内部自检与迭代修订。
+**目标**：完成专利点挖掘 → 查新 → 技术交底书或正式申请文件包 → 证据、公式、附图与 Word 自检 → 迭代修订。
 
 ## 2. 用户流程
 
@@ -25,7 +25,9 @@ Step 7  全文交底书（prompts/disclosure_builder.md + template_reference.md�
         ↓
 Step 8  内部自检（prompts/disclosure_self_check.md）→ 修订后交付
         ↓
-交付   用户产出目录下的 .md/.docx：**案件名 + 本地时间戳**（§7.3 第 5 点），**含首次定稿与每次迭代**，勿默认覆盖
+正式包 可选：formal_application_package.md → 四件固定 DOCX + audit_formal_package.py
+        ↓
+交付   技术交底书按案件名+时间戳；正式申请包按时间戳目录+四个固定文件名
         ↓
 持续   意图为改已有稿时：补充材料（merger.md）/ 对话纠正（correction_handler.md）；规则同上；案件目录 **`交底书修订对话记录.md`** 逐条追加（含时间、用户说明摘要），见 `iteration_context.md`
 ```
@@ -36,7 +38,8 @@ Step 8  内部自检（prompts/disclosure_self_check.md）→ 修订后交付
 |------|------|
 | `SKILL.md` | 唯一入口：触发条件、工具映射、步骤与 prompts 引用 |
 | `prompts/` | 分步脚本化说明，由 Agent `Read` 后执行 |
-| `tools/` | 可选脚本；含 `md_to_docx.py`、`docx_to_md.py`、`pptx_to_md.py`、`cnipa_epub_search.py`（查新一步；另 `cnipa_epub_crawler.py` / `cnipa_epub_parse.py`），见 `tools/README.md` |
+| `references/` | 案件证据台账、质量门禁、公式与 Word 验收 |
+| `tools/` | Office 转换、查新、公式修复、mermaid 和正式申请包审计，见 `tools/README.md` |
 | `docs/` | PRD、架构学习笔记等 |
 | `outputs/` | 用户定稿导出目录；整目录由 `.gitignore` 忽略；可提交的脱敏范例放在 **`examples/`** |
 | `examples/` | 随仓库提交的**原材料**示例（如 `example_batch_job_scheduler/knowledge/`）；流程产出在 `outputs/` |
@@ -46,8 +49,9 @@ Step 8  内部自检（prompts/disclosure_self_check.md）→ 修订后交付
 - Office 原材料（Word/PPT）：使用本仓库 `tools/docx_to_md.py`、`tools/pptx_to_md.py` 转换后再扫描（见 `SKILL.md`）。
 - 交底书正文**不得**包含「自检清单」章节。
 - 脱敏要求见 `disclosure_builder.md` / `template_reference.md`。
-- 查新结论须写入第一章并与技术问题、方案呼应；渠道与著录细则见 `prompts/prior_art_search.md`。
-- 交底书定稿须**同时**交付 Markdown 与 Word；文件名 **`{案件名}_{YYYYMMDDHHmmss}`**（§7.3 第 5 点，含首次与迭代）；`tools/mermaid_render.py` 默认调用 `md_to_docx.py`；Word 失败时允许人工补转（见 `tools/README.md`）。
+- 查新结论须与技术问题和技术方案呼应；完整 URL 和检索路径保留在内部台账，正式说明书只转写必要文献标识和客观技术内容。
+- 技术交底书默认保留 Markdown 源和 Word 定稿；正式申请包只要求四件 DOCX，版本由时间戳目录区分。
+- 支撑核心权利要求或量化效果的实施例必须有真实结果；代表性案例按预先确定的规则选择。
 
 ## 5. 环境变量
 
