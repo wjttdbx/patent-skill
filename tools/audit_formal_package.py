@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight structural audit for a four-file Chinese patent package."""
+"""Structural checks for the default technical files, not filing acceptance."""
 
 from __future__ import annotations
 
@@ -59,6 +59,19 @@ def finding(check: str, status: str, detail: str) -> dict:
     return {"check": check, "status": status, "detail": detail}
 
 
+def abstract_text(paragraphs: list[str], invention_title: str = "") -> str:
+    parts = list(paragraphs)
+    headings = {"说明书摘要", "摘要"}
+    if invention_title:
+        headings.add(re.sub(r"\s+", "", invention_title))
+    while parts and re.sub(r"\s+", "", parts[0]) in headings:
+        parts.pop(0)
+    return "".join(
+        part for part in parts
+        if not re.fullmatch(r"\s*摘要附图\s*[：:]\s*图\s*\d+\s*[。.]?\s*", part)
+    )
+
+
 def audit(package_dir: Path) -> dict:
     files = {key: package_dir / name for key, name in EXPECTED.items()}
     findings = []
@@ -66,7 +79,7 @@ def audit(package_dir: Path) -> dict:
     missing = [path.name for path in files.values() if not path.is_file()]
     findings.append(
         finding(
-            "四件文件",
+            "技术四件文件",
             "FAIL" if missing else "PASS",
             f"缺少: {', '.join(missing)}" if missing else "四件齐全",
         )
@@ -75,13 +88,16 @@ def audit(package_dir: Path) -> dict:
         return {"package": str(package_dir), "documents": {}, "findings": findings}
 
     documents = {key: read_docx(path) for key, path in files.items()}
-    docx_names = sorted(path.name for path in package_dir.glob("*.docx"))
+    docx_names = sorted(
+        path.name for path in package_dir.glob("*.docx")
+        if not path.name.startswith("~$")
+    )
     extra_docx = sorted(set(docx_names) - set(EXPECTED.values()))
     findings.append(
         finding(
             "正式 DOCX 文件名",
-            "WARN" if extra_docx else "PASS",
-            f"另有 DOCX: {', '.join(extra_docx)}" if extra_docx else "仅发现四个标准文件名",
+            "INFO" if extra_docx else "PASS",
+            f"另有 DOCX，按交付清单人工核对: {', '.join(extra_docx)}" if extra_docx else "发现四个默认技术文件名",
         )
     )
 
@@ -120,13 +136,17 @@ def audit(package_dir: Path) -> dict:
     )
 
     abstract_paragraphs = documents["abstract"]["paragraphs"]
-    abstract_parts = abstract_paragraphs[1:] if len(abstract_paragraphs) > 1 else abstract_paragraphs
-    abstract_body = "".join(part for part in abstract_parts if not re.match(r"^摘要附图\s*[：:]", part))
+    spec_paragraphs = spec["paragraphs"]
+    invention_title = spec_paragraphs[0] if spec_paragraphs else ""
+    if (len(invention_title) > 60 or re.search(r"[。；！？]", invention_title)
+            or invention_title in {"说明书", "技术领域", "背景技术"}):
+        invention_title = ""
+    abstract_body = abstract_text(abstract_paragraphs, invention_title)
     abstract_chars = len(re.sub(r"\s+", "", abstract_body))
     findings.append(
         finding(
             "摘要字数",
-            "PASS" if abstract_chars <= 300 else "FAIL",
+            "PASS" if 0 < abstract_chars <= 300 else "FAIL",
             f"正文按非空白字符计 {abstract_chars} 字",
         )
     )
@@ -165,6 +185,12 @@ def audit(package_dir: Path) -> dict:
                 "说明书含附图；请在提交材料中指定一幅摘要附图并检查 4 cm × 6 cm 可读性",
             )
         )
+
+    findings.append(finding(
+        "人工技术与交付核对", "MANUAL",
+        "核对设计理由、步骤对应、公开支持、公式编号与引用、视觉效果及交付清单；"
+        "结构检查通过不代表技术效果已验证、材料可直接提交或具备可授权性",
+    ))
 
     summary = {}
     for key, value in documents.items():
