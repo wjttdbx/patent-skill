@@ -158,7 +158,7 @@
 [另一组方法权利要求的步骤展开]
 ```
 
-模型类方法按 `../references/technical-narrative.md` 公开必要模型并定义首次出现的符号；不以“初始化”替代模型，也不强制把全部模型细节放在 S1。范例只提供组织参考，不覆盖案件实际技术依赖关系。
+模型类方法按 `../references/technical-narrative.md` 公开必要模型。所有字母在首次出现处说明物理意义，纯数学符号说明定义和作用。正文、公式及图表依 `../references/formula-and-docx.md` 核对。
 
 ---
 
@@ -199,7 +199,7 @@
 ### 3.2 系统框图
 
 - 使用 **fenced mermaid**（推荐 `flowchart TB` / `LR` + `subgraph` 分层）；模块名抽象通用，避免业务术语
-- 定稿交付前经 **`tools/mermaid_render.py`** 转为 PNG 并**默认**生成 Word；**不需要**再附 ASCII 文字框图（Word 中以图为准）
+- 定稿时将图渲染为 PNG。含公式的交底书先渲染图，再按 `../references/formula-and-docx.md` 导出含原生公式的 Word。
 - 布局宜层次清晰；复杂时可拆多张 mermaid 图
 
 **mermaid 系统框图模版**（替换标题与模块名、连线；与 3.4 相同为 `` ```mermaid`` 围栏）：
@@ -243,7 +243,7 @@ flowchart TB
 #### 流程图
 
 - 使用 **fenced mermaid** 代码块；**不要** ASCII 文字/箭头流程图。
-- 定稿交付前用仓库 **`tools/mermaid_render.py`**（本地 `mmdc`）转为 PNG 并**默认**生成 Word；失败时按终端提示用 **`md_to_docx.py`** 手动转换。
+- 有公式时按 `../references/formula-and-docx.md` §4 先渲染图，再生成 Word。无公式稿可用本仓库的普通 Word 导出。
 
 #### 流程说明
 

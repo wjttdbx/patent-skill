@@ -103,7 +103,7 @@ Windows 上若仅装 Node 未执行 `npm install`，脚本会通过 `npx -y @mer
 ### 与交底书约定
 
 - 技术交底书默认保留 Markdown 可编辑源和 Word 定稿，`-o` 主文件名按 `prompts/disclosure_builder.md` §7.3 使用时间戳；正式包按 `prompts/formal_application_package.md` 区分交付范围，在时间戳目录内使用约定名称，默认包含技术四件。**3.2 系统框图**与 **3.4 流程图**均用 fenced mermaid，**不要** ASCII 文字流程图或框图。
-- 交付代理人前：运行 `mermaid_render.py` 一步即可（默认再调 `md_to_docx.py`）；若 Word 失败，按 stderr 提示手动执行 `md_to_docx.py`。
+- 无公式交底书可使用本工具的普通 Word 输出。含行内或独立公式的稿件先以 `--strict --no-docx` 渲染图，再按 `../references/formula-and-docx.md` 用 Pandoc 或等价 OMML 路径生成和核验 Word。
 
 ---
 
