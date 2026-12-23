@@ -8,12 +8,15 @@ import json
 import re
 import sys
 import zipfile
+import zlib
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 M = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 EXPECTED = {
     "claims": "100001权利要求书.docx",
     "specification": "100002说明书.docx",
@@ -26,7 +29,8 @@ PROMOTIONAL_TERMS = ("行业领先", "国际领先", "世界领先", "卓越", "
 def read_docx(path: Path) -> dict:
     with zipfile.ZipFile(path) as archive:
         root = ET.fromstring(archive.read("word/document.xml"))
-        media_count = sum(name.startswith("word/media/") for name in archive.namelist())
+        media = {i.filename: (i.file_size, i.CRC) for i in archive.infolist()
+                 if i.filename.startswith("word/media/") and not i.is_dir()}
 
     paragraphs = []
     numbered_paragraph_count = 0
@@ -45,10 +49,15 @@ def read_docx(path: Path) -> dict:
     text = "\n".join(paragraphs)
     return {
         "paragraphs": paragraphs,
+        "drawing_text": [
+            "".join(t.text or "" for t in p.iter(f"{{{A}}}t"))
+            for p in root.iter(f"{{{A}}}p")
+        ],
         "text": text,
         "omml_count": tags.count(f"{{{M}}}oMath"),
         "drawing_count": tags.count(f"{{{W}}}drawing") + tags.count(f"{{{W}}}pict"),
-        "media_count": media_count,
+        "media_count": len(media),
+        "media": media,
         "numbered_paragraph_count": numbered_paragraph_count,
         "raw_latex": bool(re.search(r"\\(?:frac|begin|mathbf|mathbb)|\$\$", text)),
         "figure_numbers": sorted({int(value) for value in re.findall(r"图\s*([0-9]+)", text)}),
@@ -72,7 +81,87 @@ def abstract_text(paragraphs: list[str], invention_title: str = "") -> str:
     )
 
 
-def audit(package_dir: Path) -> dict:
+def compare_versions(files, documents, other):
+    rows = []
+    for key, path in files.items():
+        previous = other / path.name
+        if not previous.is_file():
+            rows.append(finding(path.name, "WARN", f"{other} 缺件"))
+            continue
+        current_time, previous_time = (
+            datetime.fromtimestamp(p.stat().st_mtime).astimezone().isoformat(timespec="seconds")
+            for p in (path, previous)
+        )
+        if path.read_bytes() == previous.read_bytes():
+            result = "字节一致"
+        else:
+            old = read_docx(previous)
+            changed = [label for field, label in (
+                ("text", "段落文本"), ("drawing_text", "绘图文本"),
+                ("omml_count", "公式数"), ("media", "媒体清单或校验值"),
+            ) if documents[key][field] != old[field]]
+            result = "文件不同：" + ("、".join(changed) + "有变化" if changed else "所查项目相同，需核对图件、公式与版式")
+        rows.append(finding(path.name, "INFO", f"当前 {current_time}，对照 {other} {previous_time}；{result}"))
+    return rows
+
+
+def check_zip(files, archive_path):
+    errors = []
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            entries = [i for i in archive.infolist() if not i.is_dir()]
+            parents = set()
+            seen = set()
+            for entry in entries:
+                parts = entry.filename.replace("\\", "/").split("/")
+                name = parts[-1]
+                if len(parts) > 2 or any(p in ("", ".", "..") or ":" in p for p in parts):
+                    errors.append(f"异常路径 {entry.filename}")
+                    continue
+                parents.add(tuple(parts[:-1]))
+                if name not in files:
+                    errors.append(f"多余文件 {entry.filename}")
+                elif name in seen:
+                    errors.append(f"重名 {name}")
+                else:
+                    seen.add(name)
+                    path = files[name]
+                    if entry.file_size != path.stat().st_size or archive.read(entry) != path.read_bytes():
+                        errors.append(f"内容不同 {name}")
+            if len(parents) > 1:
+                errors.append("文件分散在多个目录")
+            errors.extend(f"缺少 {name}" for name in sorted(set(files) - seen))
+    except (OSError, zipfile.BadZipFile, RuntimeError, EOFError, zlib.error) as exc:
+        errors.append(f"无法读取 ZIP：{exc}")
+    return finding("交付 ZIP", "FAIL" if errors else "PASS",
+                   f"{archive_path}：" + ("；".join(errors) or "仅含技术四件，逐件字节一致"))
+
+
+def check_terms(documents, terms):
+    if not isinstance(terms, dict) or not terms:
+        raise ValueError("术语表须为非空 JSON 对象：标准名映射到待查异名数组")
+    lookup = {}
+    for standard, variants in terms.items():
+        if not isinstance(variants, list) or not variants:
+            raise ValueError(f"{standard} 需要非空异名数组")
+        for term in [standard, *variants]:
+            if not isinstance(term, str) or not term.strip() or term in lookup:
+                raise ValueError(f"术语为空、类型错误或重复：{term!r}")
+            lookup[term] = standard
+    # Prefer the longest literal, e.g. do not flag a short alias inside its canonical form.
+    pattern = re.compile("|".join(map(re.escape, sorted(lookup, key=len, reverse=True))))
+    hits = []
+    for key, doc in documents.items():
+        for field, label in (("paragraphs", "非空段"), ("drawing_text", "绘图段")):
+            for index, paragraph in enumerate(doc[field], 1):
+                for term in dict.fromkeys(pattern.findall(paragraph)):
+                    if term != lookup[term]:
+                        hits.append(f"{EXPECTED[key]} {label}{index}：{term}（标准名：{lookup[term]}）")
+    return finding("术语异名", "WARN" if hits else "PASS",
+                   ("；".join(hits) or "未命中指定异名") + "；图片内文字需人工核对")
+
+
+def audit(package_dir: Path, *, compare=(), archive=None, terms=None) -> dict:
     files = {key: package_dir / name for key, name in EXPECTED.items()}
     findings = []
 
@@ -88,6 +177,14 @@ def audit(package_dir: Path) -> dict:
         return {"package": str(package_dir), "documents": {}, "findings": findings}
 
     documents = {key: read_docx(path) for key, path in files.items()}
+    for other in compare:
+        if not other.is_dir():
+            raise ValueError(f"对照目录不存在：{other}")
+        findings.extend(compare_versions(files, documents, other))
+    if archive is not None:
+        findings.append(check_zip({path.name: path for path in files.values()}, archive))
+    if terms is not None:
+        findings.append(check_terms(documents, terms))
     docx_names = sorted(
         path.name for path in package_dir.glob("*.docx")
         if not path.name.startswith("~$")
@@ -117,7 +214,9 @@ def audit(package_dir: Path) -> dict:
         finding(
             "图号闭环",
             "PASS" if spec_figures and spec_figures == drawing_figures else "FAIL",
-            f"说明书={spec_figures}，附图={drawing_figures}",
+            f"说明书={spec_figures}，附图={drawing_figures}"
+            + ("；附图有图片但未提取到图号，请逐图核对，不能据此断定缺图"
+               if drawings["drawing_count"] and not drawing_figures else ""),
         )
     )
 
@@ -207,10 +306,19 @@ def audit(package_dir: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("package_dir", type=Path)
+    parser.add_argument("--compare", type=Path, action="append", default=[], help="同案对照目录，可重复")
+    parser.add_argument("--zip", type=Path, help="仅含四件的交付 ZIP")
+    parser.add_argument("--terms", type=Path, help="UTF-8 JSON 术语表")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    result = audit(args.package_dir.resolve())
+    try:
+        terms = json.loads(args.terms.read_text(encoding="utf-8-sig")) if args.terms else None
+        if args.terms and terms is None:
+            raise ValueError("术语表不能为 null")
+        result = audit(args.package_dir.resolve(), compare=args.compare, archive=args.zip, terms=terms)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile, ET.ParseError, RuntimeError, EOFError, zlib.error) as exc:
+        parser.error(str(exc))
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:

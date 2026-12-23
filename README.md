@@ -1,178 +1,77 @@
-<div align="center">
-
-# 中国专利.skill
-
-> 从项目证据到**可交付的技术交底书或正式申请文件包**：专利点收束、查新、实施例结果、附图与 Word 自检闭环。
+# 中国发明专利交底与申请文件工作流
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-mermaid%2Fmmdc-339933.svg)](https://nodejs.org/)
-[![AgentSkills](https://img.shields.io/badge/AgentSkills-Standard-green)](https://agentskills.io)
+**v1.14.0** · [安装与更新](INSTALL.md) · [技能入口](SKILL.md) · [工具说明](tools/README.md) · [示例材料](examples/README.md)
 
-<br>
+从设计文档、代码、试验结果或已有专利稿出发，梳理发明点、查找现有技术、撰写交底书，或修订交给代理师的 Word 技术稿。已有多版文件时，也可以只核对版本、术语和压缩包，不改动原稿。
 
-有设计文档和代码，但**专利点还没梳**？<br>
-交底书要**系统框图、流程图**，还要**代理人能直接改的 Word**？<br>
-定稿之后还要**多轮补材料、纠错**，并希望**文件修改追溯**？<br>
-国知局公布站检索，期望 **次次爬成功、精准检索**？
+## 快速开始
 
-**本 Skill 按 AgentSkills 约定编排全流程，`SKILL.md` + `prompts/` 分步可读可迭代。**
-
-[功能特性](#功能特性) · [安装](#安装) · [使用](#使用) · [项目结构](#项目结构) · [示例](#示例) · [运行效果](#运行效果) · [参考文档](#参考文档) · [详细安装说明](INSTALL.md) · [技能入口](SKILL.md)
-
-</div>
-
----
-
-## 功能特性
-
-### v1.12.0
-
-- 新增四件正式申请包工作流：权利要求书、说明书、说明书附图、说明书摘要。
-- 新增案件证据台账、符号首现表、数字/附图溯源和代表案例防挑选规则。
-- 权利要求围绕区别特征与实施证据收束，不机械生成装置/介质权项。
-- 新增 `audit_formal_package.py`，检查四件结构、图号闭环、摘要字数、权项数量、OMML 和原始 LaTeX。
-- 改进公式围栏识别，避免把带语言标记的普通代码块误转为公式。
-
-| 能力 | 说明 |
-|------|------|
-| 项目扫描 | 按优先级读文档 / 代码；`.docx` / `.pptx` 先转 Markdown 再扫（见 `prompts/project_scan.md`） |
-| 专利点 | 候选点讨论与融合（`patent_points_analyzer.md`） |
-| 查新 | **优先** [国家知识产权局 · 中国专利公布公告](http://epub.cnipa.gov.cn/)；完整 URL、检索式和覆盖边界保留在内部台账，正式说明书只转写必要文献标识和客观技术内容 |
-| 证据台账 | 用“来源、实现、产物、验证、边界、未完成”区分证据强度，并维护权项支持、符号、数字和附图登记表 |
-| 交底书成稿 | 脱敏模版 + **mermaid** 系统框图与流程图；`mermaid_render.py` → PNG，默认再出 **.docx** |
-| 正式申请包 | 在时间戳目录内生成固定四件 DOCX；全部图集中放入说明书附图，说明书正文只保留图号引用 |
-| 交付命名 | 技术交底书使用案件名+时间戳；正式申请包使用时间戳目录+四个固定文件名 |
-| 自检 | 检查 T-P-E、权项支持、真实实施结果、摘要、图号闭环、公式、参数和 OMML |
-| 迭代 | **合并** / **纠正** 另存新文件；**`交底书修订对话记录.md`** 逐条追加（`iteration_context.md`、`iteration_dialog_log.py`） |
-
-**Office 抽取**：`.docx` / `.pptx` 先用本仓库 `docx_to_md.py` / `pptx_to_md.py` 转为 Markdown 再扫描（见 `SKILL.md`）。
-
-**Python 依赖（分文件）**：
-- **基础（Office / 交底书转换）**：根目录 [`requirements.txt`](requirements.txt) — `pip install -r requirements.txt`
-- **查新（国知局公布公告站，可选）**：[`tools/requirements-cnipa.txt`](tools/requirements-cnipa.txt) — `pip install -r tools/requirements-cnipa.txt`，再执行 `python -m playwright install chromium`  
-  不装亦可：Step 5 将按 `prior_art_search.md` 仅用 **WebSearch** 降级。详见 [INSTALL.md](INSTALL.md)、[tools/README.md](tools/README.md)。
-
----
-
-## 安装
-
-### Claude Code
-
-> 请在 **git 仓库根目录** 或全局 skills 路径下放置本目录，使 `SKILL.md` 位于技能文件夹根级（与 [INSTALL.md](INSTALL.md) 一致）。
+以 Codex 用户级安装为例，在终端执行：
 
 ```bash
-# 示例：安装到当前项目的 skills 目录
-mkdir -p .claude/skills
-git clone <本仓库 URL> .claude/skills/patent-disclosure-skill
+git clone https://github.com/wjttdbx/patent-skill.git "$HOME/.agents/skills/patent-disclosure-skill"
 ```
 
-### Cursor
+已有安装请先按[更新说明](INSTALL.md#更新已有安装)检查本地修改。Claude Code、Cursor、Office 转换、Mermaid、Pandoc 和查新依赖见 [INSTALL.md](INSTALL.md)。只运行四件核对脚本需要 Python，不需要安装 Office、Node.js 或第三方 Python 包。
 
-将本仓库完整内容放到 Cursor 约定的 skills 路径（见 [INSTALL.md](INSTALL.md) 表格），重启后在 **Settings → Rules** 中确认技能已被发现。
+把示例中的路径换成实际案件目录，向 Agent 描述本次目标：
 
-### Codex
+- **选发明点**：「读取项目设计和试验记录，比较可保护的技术方案，给出最值得写进独立权利要求的区别特征及证据。先不写交底书。」
+- **修订申请稿**：「以审定稿为底本，根据代理师意见修订。案件已经提交，请逐项标明原始申请中的支持位置。」
+- **只查版本**：「比较同案的 v1、v2、v3 和散件，找出最新完整工作稿，检查发给代理师的 ZIP 有没有混入旧版。不要改文件。」
 
-将本仓库放到 `~/.agents/skills/patent-disclosure-skill`；`agents/openai.yaml` 提供 Codex 技能界面元数据。
+## v1.14.0 新增核对功能
 
-### 依赖
+在技能根目录运行。每个目录只放同一案件的一个版本，三个选项可独立使用：
 
 ```bash
-# 基础（Office 转换、交底书相关 Python 包）
-pip install -r requirements.txt
+python tools/audit_formal_package.py "案件/审阅稿" --compare "案件/上版" --terms "案件/术语.json" --zip "案件/交付.zip"
 ```
 
-```bash
-# 可选：国知局查新（epub.cnipa.gov.cn）
-pip install -r tools/requirements-cnipa.txt
-python -m playwright install chromium
+| 问题 | 脚本提供的证据 | 仍需核对 |
+|---|---|---|
+| 哪一版有变化？ | `--compare` 可重复指定，逐件比较修改时间、文件字节、段落和绘图文本、公式数量、媒体清单与校验值 | 结合修订记录、散件、公式和图件判断哪版有效，不能按时间自动定稿 |
+| 改名是否遗漏？ | `--terms` 按案件词表在四件中定位旧称，给出文件和段序 | 简称、引文和图片内的文字需要人工判断 |
+| ZIP 是否装对？ | `--zip` 检查缺件、重名、多余文件、路径和逐件字节一致性 | 一致只说明压缩包与指定目录相符，不能证明已经提交 |
+
+术语表示例：`{"状态估计器": ["状态估计模块", "估计单元"]}`。详细格式、退出码和 JSON 输出见[四件核对命令](tools/README.md#四件核对命令)。
+
+## 撰写与审阅
+
+| 环节 | 做法 |
+|---|---|
+| 项目取证 | [案件台账](references/evidence-ledger.md)分开记录来源、实现、产物、验证、边界和未完成项，逐项追溯权利要求、数字和附图。 |
+| 查新 | [查新流程](prompts/prior_art_search.md)记录检索式、基准日、公开日和覆盖范围。摘要只作初筛，关键文献回到全文逐特征对照，分别给出新颖性和创造性初步意见。 |
+| 说明书与权利要求 | [技术叙事](references/technical-narrative.md)解释设计理由、输入输出与环节关系。[权利要求](prompts/claims_drafting.md)围绕区别特征组织，区分数学性质和实测效果。 |
+| 公式与附图 | 符号在首次出现处释义。含公式稿用 Pandoc 或等价工具生成 Word 原生 OMML，逐式对照并检查版面。Mermaid 图先单独渲染，详见[公式与 Word 定稿](references/formula-and-docx.md)。 |
+| 迭代修订 | [申请前后修订](prompts/iteration_context.md)区分工作底本和已提交的原始文件。申请前可据证补充，申请后逐项定位原始公开依据。 |
+
+## 交付范围
+
+**代理师审阅稿**默认按版本目录保留以下四件，文件名可按约定调整。脚本的自动核对使用下列默认名称：
+
+```text
+审阅稿/
+├── 100001权利要求书.docx
+├── 100002说明书.docx
+├── 100003说明书附图.docx
+└── 100004说明书摘要.docx
 ```
 
-图示定稿另需 **Node.js**；在 `tools/` 下执行 `npm install` 或使用 `npx mmdc`（详见 [tools/README.md](tools/README.md)）。
+**电子申报**另按[申报准备流程](prompts/formal_application_package.md)核对请求书、必要附件和摘要附图，使用适用的转换工具制作 XML，再与审定稿逐件对照系统预览。四件 DOCX 或其 ZIP 不是完整申报材料，核对脚本不会转换 XML 或提交申请。
 
----
+## 示例与项目结构
 
-## 使用
+[虚构案例](examples/README.md)提供练习材料。技能由 `SKILL.md` 路由，`prompts/` 保存分步流程，`references/` 保存核对规范，`tools/` 提供辅助脚本，`agents/openai.yaml` 提供界面信息。案件原稿、检索台账和交付文件应保存在自己的案件目录中。
 
-在 Agent 中用自然语言描述需求即可，例如：
+<details>
+<summary>交底书初稿与迭代示例</summary>
 
-- 专利挖掘、专利点、**技术交底书**、查新、现有技术对比  
-- 权利要求书、说明书、说明书附图、说明书摘要、正式申请文件包
-- 斜杠指令（视宿主配置）：如 `/patent-disclosure-skill`、`/交底书`
+![带时间戳的交底书和附图目录](docs/效果例-初版生成.jpg)
 
-建议同时说明 **项目路径** 或 **技术主题**（与 `SKILL.md` 中 `argument-hint` 一致）。  
-**查新（Step 5）** 会优先通过 [中国专利公布公告](http://epub.cnipa.gov.cn/) 检索中国专利公开信息，再按需补充其他来源；流程见 `prompts/prior_art_search.md`。  
-在**已有交底书文件**上补充材料或纠错时，无需说「迭代」——技能会按 `merger.md` / `correction_handler.md` 处理；细则见 [SKILL.md](SKILL.md)。
+![多版交底书和修订记录](docs/效果例-迭代更新.jpg)
 
----
+</details>
 
-## 项目结构
-
-本仓库遵循 [AgentSkills](https://agentskills.io)，根目录即一个 skill：
-
-```
-patent-disclosure-skill/
-├── SKILL.md                    # 入口：触发条件、工具表、步骤与 prompts 引用
-├── agents/openai.yaml          # Codex 技能界面元数据
-├── prompts/                    # 分步模板（Agent Read 后遵循）
-│   ├── intake.md
-│   ├── project_scan.md
-│   ├── patent_points_analyzer.md
-│   ├── prior_art_search.md
-│   ├── disclosure_preview.md
-│   ├── disclosure_builder.md
-│   ├── disclosure_self_check.md
-│   ├── formal_application_package.md
-│   ├── iteration_context.md
-│   ├── merger.md
-│   ├── correction_handler.md
-│   └── template_reference.md
-├── references/                 # 证据台账、质量门禁、公式与 Word 验收
-├── tools/                      # Office 转换、查新、公式修复、正式申请包审计
-├── docs/                       # PRD、仓库结构说明、运行效果截图（效果例-*.jpg）
-├── examples/                   # 原材料示例（如 example_batch_job_scheduler/knowledge/）
-├── outputs/                    # 用户产出，整目录 .gitignore
-├── requirements.txt
-├── LICENSE
-├── INSTALL.md
-└── .gitignore
-```
-
----
-
-## 示例
-
-虚构扫描原材料见 [examples/README.md](examples/README.md)（如 `examples/example_batch_job_scheduler/knowledge/`）。  
-专利点、查新笔记、交底书等**完整产物**由流程生成到本地 **`outputs/{案件标识}/`**。
-
----
-
-## 运行效果
-
-**初版生成**（首次落盘交付）
-
-![初版生成：outputs 目录下的时间戳交底书、mermaid 图目录等](docs/效果例-初版生成.jpg)
-
-**迭代更新**（合并/纠正后再交付，多版本并存 + 对话记录）
-
-![迭代更新：新时间戳文件与交底书修订对话记录](docs/效果例-迭代更新.jpg)
-
----
-
-## 参考文档
-
-- [技能入口与 Agent 流程](SKILL.md)（触发条件、`prompts/` 映射、工具表）
-- [详细安装说明](INSTALL.md)（Claude Code / Cursor 路径）
-- [图示与转换脚本](tools/README.md)（mermaid / mmdc、Word 导出、国知局 epub 查新工具）
-- [示例案件与原材料说明](examples/README.md)
-- [产品流程与目录约定](docs/PRD.md)
-- [工程结构说明](docs/skill-structure.md)
-- [交底书模版细则](prompts/template_reference.md)
-
----
-
-<div align="center">
-
-MIT License © [handsomestWei](https://github.com/handsomestWei/)
-
-</div>
+[MIT License](LICENSE) © [handsomestWei](https://github.com/handsomestWei/)

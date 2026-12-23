@@ -1,7 +1,7 @@
 {
   "name": "@wjttdbx/patent-skill",
-  "version": "1.13.0",
-  "description": "证据驱动的中国专利挖掘、技术交底书与正式申请文件包工作流",
+  "version": "1.14.0",
+  "description": "中国发明专利挖掘、技术交底、申请文件修订与交付核对工作流",
   "author": {
     "name": "Hyf13155761827"
   },
@@ -32,7 +32,7 @@
     "tools/",
     "docs/",
     "examples/",
-    "tests/"
+    "tests/*.py"
   ],
   "scripts": {
     "postinstall": "node install.js"

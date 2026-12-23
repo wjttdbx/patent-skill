@@ -1,91 +1,73 @@
-# 安装说明
+# 安装与更新
 
-本技能遵循 [AgentSkills](https://agentskills.io) 常见布局：仓库根目录即技能根目录，内含 `SKILL.md`。
+本仓库根目录就是技能目录。只安装到需要的宿主和作用域，目录名使用 `patent-disclosure-skill`，不要再嵌套一层仓库名。已有同名目录时先看[更新已有安装](#更新已有安装)。
 
-## Claude Code
+## 选一个安装位置
 
-在 **git 仓库根目录** 下安装：
+| 宿主 | 用户级目录 | 项目级目录（相对项目根） |
+|---|---|---|
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills/patent-disclosure-skill` | `.agents/skills/patent-disclosure-skill` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills/patent-disclosure-skill` | `.claude/skills/patent-disclosure-skill` |
+| [Cursor](https://cursor.com/docs/context/skills) | `~/.cursor/skills/patent-disclosure-skill` | `.cursor/skills/patent-disclosure-skill` |
 
-```bash
-mkdir -p .claude/skills
-git clone <本仓库 URL> .claude/skills/patent-disclosure-skill
-```
-
-或使用本地路径复制到 `.claude/skills/patent-disclosure-skill`。
-
-运行时环境通常会设置 **`CLAUDE_SKILL_DIR`** 指向该技能目录；`SKILL.md` 中的 `${CLAUDE_SKILL_DIR}/prompts/...` 即解析到此路径。
-
-## Cursor
-
-Cursor 支持 [Agent Skills](https://www.cursor.com/docs/context/skills) 约定：每个技能是一个**子文件夹**，内含根级 `SKILL.md`（`name` 字段须与文件夹名一致，本仓库为 `patent-disclosure-skill`）。可将**本仓库完整内容**（含 `prompts/`、`tools/` 等）放在下列位置之一，重启 Cursor 后在 **Settings → Rules** 中查看是否已被发现；亦可用 Agent 输入 `/` 后选择技能名。
-
-### 用户主目录（全局，所有项目可用）
-
-| 系统 | 推荐路径 |
-|------|----------|
-| Windows | `%USERPROFILE%\.cursor\skills\patent-disclosure-skill\`（即 `C:\Users\<用户名>\.cursor\skills\patent-disclosure-skill\`） |
-| macOS / Linux | `~/.cursor/skills/patent-disclosure-skill/` |
-
-示例（将仓库克隆到全局技能目录）：
+以下以 Codex 用户级安装为例，Windows PowerShell、macOS 和 Linux 均可使用。其他宿主换用表中目录；项目级安装先进入项目根目录。
 
 ```bash
-mkdir -p ~/.cursor/skills
-git clone <本仓库 URL> ~/.cursor/skills/patent-disclosure-skill
+git clone https://github.com/wjttdbx/patent-skill.git "$HOME/.agents/skills/patent-disclosure-skill"
+cd "$HOME/.agents/skills/patent-disclosure-skill"
 ```
 
-Windows（PowerShell）：
+也可将仓库副本放入目标目录，确保 `SKILL.md` 与 `agents/`、`prompts/`、`references/`、`tools/` 同级。重新打开宿主会话，检查能否选到 `patent-disclosure-skill`。若未识别，先检查路径、重复安装以及目录是否多套了一层。
 
-```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.cursor\skills"
-git clone <本仓库 URL> "$env:USERPROFILE\.cursor\skills\patent-disclosure-skill"
-```
+**不要在仓库根运行 `npm install` 来安装绘图依赖。** 根包的 `postinstall` 会调用 [install.js](install.js)，向 Claude Code、Cursor 和 Codex 三个用户目录复制文件，并覆盖同名文件。只需要 Mermaid 时使用下方的 `--prefix tools` 命令。
 
-### 项目目录（仅当前仓库）
+## 更新已有安装
 
-将本技能放在当前工作区下的：
+- **Git 克隆**：进入技能目录，先运行 `git rev-parse --show-toplevel`，确认显示的是该技能目录而不是外层项目。用 `git remote -v` 确认来源，`git status --short --branch` 检查分支与本地修改。仅当工作区干净且跟踪正确的上游分支时运行 `git pull --ff-only`。存在本地定制或分叉时先比较，不强制覆盖。
+- **复制或解压安装**：将新版本放在技能目录之外，对比入口、提示词、参考文件、工具和界面配置，保留本地定制和案件资料，再同步匹配的版本。不要只替换 `SKILL.md`。
 
-`<项目根>/.cursor/skills/patent-disclosure-skill/`
+## 按任务安装依赖
 
-（同样需包含完整仓库文件树，且 **`SKILL.md` 中 `name: patent-disclosure-skill` 与文件夹名一致**。）
+下列命令均从技能根目录运行。使用 Python 3.9 或更高版本；若系统使用 `python3` 或 `py`，请统一替换命令中的 `python`。第三方依赖建议安装到独立虚拟环境。
 
-### 与「仅打开文件夹」等价关系
+### 只核对技术四件
 
-若未使用上述 `skills/` 布局，也可**直接用 Cursor 打开本仓库根目录**作为工作区；此时将 **`CLAUDE_SKILL_DIR`** 理解为「包含 `SKILL.md` 的目录」，prompts 路径为 `./prompts/*.md`，与 `SKILL.md` 示例命令中的 **`${CLAUDE_SKILL_DIR}`** 同义。
-
-为与 Claude Code 迁移一致，Cursor 也会扫描 **`~/.claude/skills/`**、项目内 **`.claude/skills/`** 等路径；详见 Cursor 官方文档与当前版本设置项。
-
-## Codex
-
-Codex 全局技能目录为：
-
-| 系统 | 推荐路径 |
-|------|----------|
-| Windows | `%USERPROFILE%\.agents\skills\patent-disclosure-skill\` |
-| macOS / Linux | `~/.agents/skills/patent-disclosure-skill/` |
-
-将完整仓库克隆或复制到该目录；`agents/openai.yaml` 提供 Codex 界面元数据。
-
-## 可选依赖
-
-若仅使用交底书 Markdown 流程，不必安装 Python。
-
-若需使用 **`tools/md_to_docx.py`**（Markdown → Word）、**`tools/docx_to_md.py`**（Word → Markdown + 图片）或 **`tools/pptx_to_md.py`**（PPT → Markdown + 图片，供扫描）：
+只需 Python 标准库。以下命令显示可用参数，随后用临时构造的四件测试版本、术语和 ZIP 核对，不读取真实案件：
 
 ```bash
-pip install -r requirements.txt
+python -X utf8 tools/audit_formal_package.py --help
+python -X utf8 -m unittest discover -s tools -p "test_audit_formal_package.py"
 ```
 
-技术交底书默认保留 Markdown 源与 Word 定稿；正式申请包按四件 DOCX 交付。需将 **mermaid** 转为 PNG 时使用 **`tools/mermaid_render.py`**。mermaid 须 **Node.js**：在 **`tools/`** 执行 **`npm install`**（含 **`puppeteer`**）；若 **`mmdc`** 报找不到 Chrome，再执行 **`npx puppeteer browsers install chrome-headless-shell`**。详见 **`tools/README.md`**。
+在实际案件上使用时，将路径替换为包含四个默认 DOCX 的目录，不能传其上级的多个案件目录。参见[命令和术语表示例](tools/README.md#四件核对命令)。
 
-## 可选：国知局公布公告站抓取（Step 5 查新优先路径）
-
-若需使用 **`tools/cnipa_epub_search.py`**（一步，推荐）或 **`tools/cnipa_epub_crawler.py`** / **`tools/cnipa_epub_parse.py`**（[epub.cnipa.gov.cn](http://epub.cnipa.gov.cn/)，见 `prompts/prior_art_search.md`）：
+### 读取 Office 材料或生成 Word
 
 ```bash
-pip install -r tools/requirements-cnipa.txt
+python -m pip install -r requirements.txt
+```
+
+这会安装 DOCX、PPTX 提取和普通 Word 输出依赖。含行内或独立公式的稿件还需 [Pandoc](https://pandoc.org/installing.html) 或等价 OMML 工具；选择 Pandoc 时用 `pandoc --version` 确认可用。按[公式定稿流程](references/formula-and-docx.md)核对公式内容与实际页面，不能仅凭文件生成成功验收。
+
+### 渲染 Mermaid 图
+
+安装 Node.js 和 npm 后运行：
+
+```bash
+npm --prefix tools install
+```
+
+若提示找不到浏览器，进入 `tools/` 后运行 `npx puppeteer browsers install chrome-headless-shell`。含公式稿先用 `mermaid_render.py --strict --no-docx` 渲染图，再生成原生公式 Word；普通无公式稿可用 `--strict` 直接输出 Word。
+
+### 可选的国知局公布公告检索
+
+```bash
+python -m pip install -r tools/requirements-cnipa.txt
 python -m playwright install chromium
 ```
 
-**Windows 终端中文**：`cnipa_epub_search.py` / `cnipa_epub_crawler.py` 已对 stdout/stderr 尝试 **UTF-8**（`reconfigure`）。若仍乱码，可在运行前执行 **`chcp 65001`**，或设置环境变量 **`PYTHONUTF8=1`**，以便复制 **`EPUB_HITS_JSON:`** 一行给 Agent 时不误判为失败。
+这组依赖与四件核对无关。站点不可用或未安装时，按[查新流程](prompts/prior_art_search.md)改用其他可核验来源，记录覆盖缺口。Windows 中文终端乱码时可使用 `python -X utf8` 运行脚本。
 
-与主流程 `requirements.txt` **独立**；未安装时 Step 5 仍可按该 prompt 降级为 **WebSearch**（如 Google 学术）。
+### 电子申报准备
+
+以上安装不包含申报客户端或 XML 转换器。按[技术稿和申报文件的区别](prompts/formal_application_package.md)另备转换工具，核对 XML、配套资源及系统预览。

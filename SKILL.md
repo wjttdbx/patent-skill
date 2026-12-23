@@ -1,9 +1,9 @@
 ---
 name: patent-disclosure-skill
-description: 用于中国发明专利的技术交底、申请文件、查新、权利要求、申请前后修订、专利 DOCX 公式核验及电子申报 XML 准备。普通摘要、论文公式修复不触发。
+description: 用于中国发明专利的技术交底、查新、权利要求、申请前后修订、版本比对、技术四件术语与 ZIP 核对、DOCX 公式核验及电子申报 XML 准备。普通摘要、论文公式修复和通用压缩包检查不触发。
 license: MIT
 metadata:
-  version: "1.13.0"
+  version: "1.14.0"
   argument-hint: "[可选：项目路径、技术主题或已有专利文件]"
 allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, Bash
 ---
@@ -12,6 +12,8 @@ allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, Bash
 # 中国专利交底与申请文件工作流
 
 先读取项目事实、历史版本、源数据和已有稿件，再形成结论。默认输出简体中文；用户指定其他语言时遵从用户要求。
+
+只问版本、术语或包内文件是否一致时，按下表只读核对，说明检索范围、差异和可确认的版本，不生成修订稿、不改案件台账。下列撰写与交付门禁按实际任务适用。
 
 ## 核心原则
 
@@ -30,6 +32,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, Bash
 
 | 场景 | 读取顺序 | 结果 |
 |---|---|---|
+| 查最新稿、比对版本、查异名或核对 ZIP | `prompts/iteration_context.md` 的版本核对段 → `tools/README.md` 的四件核对命令 | 分案说明工作稿、交付包和提交依据，列出不一致的文件及位置 |
 | 新案件，筛选专利点 | `prompts/intake.md` -> `project_scan.md` -> `patent_points_analyzer.md` -> `references/evidence-ledger.md` | 候选专利点、证据与推荐主方向 |
 | 新案件，形成完整交底书 | 上一路线后继续 `prior_art_search.md` -> `cn-patent-quality.md` -> `disclosure_preview.md` -> `disclosure_builder.md` -> `template_reference.md` -> `claims_drafting.md` -> `disclosure_self_check.md` | 可编辑源与经验证的 DOCX 定稿 |
 | 已有交底书或申请文件修订 | `prompts/iteration_context.md` → `prompts/merger.md` 或 `prompts/correction_handler.md` | 申请前可据证补充。申请后逐项定位原始申请依据，再形成修订稿 |
@@ -42,7 +45,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, WebSearch, Bash
 - 国知局检索：先读取 `prompts/prior_art_search.md`；站点不可用时降级到可核验的联网来源并说明覆盖边界。
 - Mermaid 图在内部源保留围栏，定稿渲染为图片。含任一行内或独立公式的稿件按 `references/formula-and-docx.md` 的默认命令生成 Word，有图时先用 `mermaid_render.py --strict --no-docx`。
 - 旧稿公式围栏按需用 `tools/fix_formulas.py` 转换。对照原式核验 Word 原生公式（OMML）的数量、内容与实际版面。
-- 代理师审阅四件可运行 `tools/audit_formal_package.py <申请包目录>` 辅助检查，再核对实际版面。电子申报须另验转换后的 XML 与系统预览。
+- 代理师审阅四件运行 `tools/audit_formal_package.py <四件目录>` 辅助检查。按需加 `--compare` 比对同案版本、`--terms` 查异名、`--zip` 核对交付压缩包。另验图内文字和实际版面；电子申报须另验转换后的 XML 与系统预览。
 - 迭代留档：使用 `tools/iteration_dialog_log.py` 或等价方式追加案件修订记录。
 
 ## 强制门禁

@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from audit_formal_package import EXPECTED, W, abstract_text, audit
+from audit_formal_package import A, EXPECTED, W, abstract_text, audit
 
 
 class AbstractTests(unittest.TestCase):
@@ -58,6 +58,68 @@ class AbstractTests(unittest.TestCase):
             ET.SubElement(run, f"{{{W}}}t").text = text
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("word/document.xml", ET.tostring(document, encoding="utf-8"))
+
+
+class DeliveryTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.archive = self.root / "交付.zip"
+        for name in EXPECTED.values():
+            AbstractTests.write_docx(self.root / name, ["状态估计器"])
+
+    def pack(self, entries):
+        with zipfile.ZipFile(self.archive, "w") as archive:
+            for name, content in entries:
+                archive.writestr(name, content)
+        return next(f for f in audit(self.root, archive=self.archive)["findings"]
+                    if f["check"] == "交付 ZIP")
+
+    def test_zip_layout_and_bytes(self):
+        files = [(n, (self.root / n).read_bytes()) for n in EXPECTED.values()]
+        self.assertEqual(self.pack(files)["status"], "PASS")
+        self.assertEqual(self.pack([("案一/" + n, b) for n, b in files])["status"], "PASS")
+        name, data = files[0]
+        for cases in (files[1:], files + [("旧版/" + name, data)], files + [("~$x.docx", b"")],
+                      [("a/" + name, data)] + files[1:], [("../" + name, data)] + files[1:],
+                      [(name, bytes(len(data)))] + files[1:]):
+            self.assertEqual(self.pack(cases)["status"], "FAIL")
+        self.archive.write_bytes(b"bad")
+        self.assertIn("FAIL", [f["status"] for f in audit(self.root, archive=self.archive)["findings"]
+                               if f["check"] == "交付 ZIP"])
+
+    def test_compare_distinguishes_text_media_and_missing(self):
+        old = self.root / "old"
+        old.mkdir()
+        for key in ("claims", "specification", "drawings"):
+            name = EXPECTED[key]
+            (old / name).write_bytes((self.root / name).read_bytes())
+        AbstractTests.write_docx(old / EXPECTED["specification"], ["旧称"])
+        with zipfile.ZipFile(old / EXPECTED["drawings"], "a") as z:
+            z.writestr("word/media/img.png", b"image")
+        rows = {f["check"]: f for f in audit(self.root, compare=[old])["findings"]}
+        self.assertIn("字节一致", rows[EXPECTED["claims"]]["detail"])
+        self.assertIn("段落文本", rows[EXPECTED["specification"]]["detail"])
+        self.assertIn("媒体", rows[EXPECTED["drawings"]]["detail"])
+        self.assertEqual(rows[EXPECTED["abstract"]]["status"], "WARN")
+
+    def test_case_terms_and_drawing_text(self):
+        terms = {"状态估计器": ["估计器", "估计模块"]}
+        def check():
+            return next(f for f in audit(self.root, terms=terms)["findings"] if f["check"] == "术语异名")
+        self.assertEqual(check()["status"], "PASS")
+        AbstractTests.write_docx(self.root / EXPECTED["claims"], ["估计器"])
+        with zipfile.ZipFile(self.root / EXPECTED["drawings"], "w") as archive:
+            xml = f'<a:p xmlns:a="{A}"><a:r><a:t>估计</a:t></a:r><a:r><a:t>模块</a:t></a:r></a:p>'
+            archive.writestr("word/document.xml", xml)
+        result = check()
+        self.assertEqual(result["status"], "WARN")
+        self.assertIn("权利要求书.docx 非空段1", result["detail"])
+        self.assertIn("说明书附图.docx 绘图段1：估计模块", result["detail"])
+        for invalid in ({}, {"标准": ["标准"]}, {"甲": ["乙"], "乙": ["丙"]}, {"甲": "乙"}):
+            with self.assertRaises(ValueError):
+                audit(self.root, terms=invalid)
 
 
 if __name__ == "__main__":

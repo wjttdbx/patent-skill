@@ -1,5 +1,5 @@
 interface:
   display_name: "专利交底与申请"
-  short_description: "证据驱动的专利点收束、四件申请包和Word定稿"
-  default_prompt: "使用 $patent-disclosure-skill 先建立证据台账并收束核心专利点，再形成经过实施例结果、附图语义、公式符号、摘要和Word渲染检查的中国发明专利文件。"
+  short_description: "中国发明专利交底、查新、申请文件修订与版本、术语和交付包核对"
+  default_prompt: "使用 $patent-disclosure-skill 比对同案各版技术四件，指出当前工作稿、术语差异及交付 ZIP 是否与工作稿一致。"
 
